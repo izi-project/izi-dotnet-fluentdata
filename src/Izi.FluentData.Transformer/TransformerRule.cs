@@ -1,22 +1,49 @@
 namespace Izi.FluentData.Transformer;
 
-public interface ITransformerRule<T>
+public sealed class TransformerRule<T> : ITransformer<T>
 {
-    ValueTask<T> TransformAsync(T value, CancellationToken cancellationToken = default);
-}
-
-public sealed class TransformerRule<T> : ITransformerRule<T>
-{
+    private readonly string? _ruleName;
     private readonly Func<T, CancellationToken, ValueTask<T>> _transform;
 
-    public TransformerRule(Func<T, CancellationToken, ValueTask<T>> transform)
+    public TransformerRule(Func<T, CancellationToken, ValueTask<T>> transform) : this(null, transform) {}
+    public TransformerRule(string? ruleName, Func<T, CancellationToken, ValueTask<T>> transform)
     {
         ArgumentNullException.ThrowIfNull(transform);
+        _ruleName = ruleName;
         _transform = transform;
     }
 
     public ValueTask<T> TransformAsync(T value, CancellationToken cancellationToken = default)
     {
-        throw new NotImplementedException();
+        cancellationToken.ThrowIfCancellationRequested();
+        ValueTask<T> pending;
+
+        try
+        {
+            pending = _transform(value, cancellationToken);
+        }
+        catch (Exception e) when (TransformationException.CanWrap(e))
+        {
+            throw TransformationException.Wrap(e, _ruleName);
+        }
+
+        if (pending.IsCompletedSuccessfully)
+        {
+            return pending;
+        }
+
+        return TransformSlowAsync(pending);
+    }
+
+    private async ValueTask<T> TransformSlowAsync(ValueTask<T> pending)
+    {
+        try
+        {
+            return await pending.ConfigureAwait(false);
+        }
+        catch (Exception e) when (TransformationException.CanWrap(e))
+        {
+            throw TransformationException.Wrap(e, _ruleName);
+        }
     }
 }
