@@ -4,78 +4,78 @@ namespace Izi.FluentData.Transformer.Rules;
 
 public static class MathRules
 {
-    public static PropertyRuleBuilder<T> Sqrt<T>(this PropertyRuleBuilder<T> builder) where T : IRootFunctions<T> =>
-        RuleFactory.Add(builder, "SQRT", T.Sqrt);
+    public static TransformerRule<T> Sqrt<T>() where T : IRootFunctions<T> =>
+        RuleFactory.Create<T>("SQRT", v => T.Sqrt(v));
 
-    public static PropertyRuleBuilder<T> Cbrt<T>(this PropertyRuleBuilder<T> builder) where T : IRootFunctions<T> =>
-        RuleFactory.Add(builder, "CBRT", T.Cbrt);
+    public static TransformerRule<T> Cbrt<T>() where T : IRootFunctions<T> =>
+        RuleFactory.Create<T>("CBRT", v => T.Cbrt(v));
 
-    public static PropertyRuleBuilder<T> RootN<T>(this PropertyRuleBuilder<T> builder, int n) where T : IRootFunctions<T> =>
-        RuleFactory.Add(builder, "ROOT_N", v => T.RootN(v, n));
+    public static TransformerRule<T> RootN<T>(int n) where T : IRootFunctions<T> =>
+        RuleFactory.Create<T>("ROOT_N", v => T.RootN(v, n));
 
-    public static PropertyRuleBuilder<T> Pow<T>(this PropertyRuleBuilder<T> builder, T exponent) where T : IPowerFunctions<T> =>
-        RuleFactory.Add(builder, "POW", v => T.Pow(v, exponent));
+    public static TransformerRule<T> Pow<T>(T exponent) where T : IPowerFunctions<T> =>
+        RuleFactory.Create<T>("POW", v => T.Pow(v, exponent));
 
-    public static PropertyRuleBuilder<T> Exp<T>(this PropertyRuleBuilder<T> builder) where T : IExponentialFunctions<T> =>
-        RuleFactory.Add(builder, "EXP", T.Exp);
+    public static TransformerRule<T> Exp<T>() where T : IExponentialFunctions<T> =>
+        RuleFactory.Create<T>("EXP", v => T.Exp(v));
 
-    public static PropertyRuleBuilder<T> Exp2<T>(this PropertyRuleBuilder<T> builder) where T : IExponentialFunctions<T> =>
-        RuleFactory.Add(builder, "EXP2", T.Exp2);
+    public static TransformerRule<T> Exp2<T>() where T : IExponentialFunctions<T> =>
+        RuleFactory.Create<T>("EXP2", v => T.Exp2(v));
 
-    public static PropertyRuleBuilder<T> Exp10<T>(this PropertyRuleBuilder<T> builder) where T : IExponentialFunctions<T> =>
-        RuleFactory.Add(builder, "EXP10", T.Exp10);
+    public static TransformerRule<T> Exp10<T>() where T : IExponentialFunctions<T> =>
+        RuleFactory.Create<T>("EXP10", v => T.Exp10(v));
 
-    public static PropertyRuleBuilder<T> Log<T>(this PropertyRuleBuilder<T> builder) where T : ILogarithmicFunctions<T> =>
-        RuleFactory.Add(builder, "LOG", T.Log);
+    public static TransformerRule<T> Log<T>() where T : ILogarithmicFunctions<T> =>
+        RuleFactory.Create<T>("LOG", v => T.Log(v));
 
-    public static PropertyRuleBuilder<T> Log<T>(this PropertyRuleBuilder<T> builder, T newBase) where T : ILogarithmicFunctions<T> =>
-        RuleFactory.Add(builder, "LOG", v => T.Log(v, newBase));
+    public static TransformerRule<T> Log<T>(T newBase) where T : ILogarithmicFunctions<T> =>
+        RuleFactory.Create<T>("LOG", v => T.Log(v, newBase));
 
-    public static PropertyRuleBuilder<T> Log2<T>(this PropertyRuleBuilder<T> builder) where T : ILogarithmicFunctions<T> =>
-        RuleFactory.Add(builder, "LOG2", T.Log2);
+    public static TransformerRule<T> Log2<T>() where T : ILogarithmicFunctions<T> =>
+        RuleFactory.Create<T>("LOG2", v => T.Log2(v));
 
-    public static PropertyRuleBuilder<T> Log10<T>(this PropertyRuleBuilder<T> builder) where T : ILogarithmicFunctions<T> =>
-        RuleFactory.Add(builder, "LOG10", T.Log10);
+    public static TransformerRule<T> Log10<T>() where T : ILogarithmicFunctions<T> =>
+        RuleFactory.Create<T>("LOG10", v => T.Log10(v));
 
-    public static PropertyRuleBuilder<T> Sin<T>(this PropertyRuleBuilder<T> builder) where T : ITrigonometricFunctions<T> =>
-        RuleFactory.Add(builder, "SIN", T.Sin);
+    public static TransformerRule<T> Sin<T>() where T : ITrigonometricFunctions<T> =>
+        RuleFactory.Create<T>("SIN", v => T.Sin(v));
 
-    public static PropertyRuleBuilder<T> Cos<T>(this PropertyRuleBuilder<T> builder) where T : ITrigonometricFunctions<T> =>
-        RuleFactory.Add(builder, "COS", T.Cos);
+    public static TransformerRule<T> Cos<T>() where T : ITrigonometricFunctions<T> =>
+        RuleFactory.Create<T>("COS", v => T.Cos(v));
 
-    public static PropertyRuleBuilder<T> Tan<T>(this PropertyRuleBuilder<T> builder) where T : ITrigonometricFunctions<T> =>
-        RuleFactory.Add(builder, "TAN", T.Tan);
+    public static TransformerRule<T> Tan<T>() where T : ITrigonometricFunctions<T> =>
+        RuleFactory.Create<T>("TAN", v => T.Tan(v));
 
-    public static PropertyRuleBuilder<T> Asin<T>(this PropertyRuleBuilder<T> builder) where T : ITrigonometricFunctions<T> =>
-        RuleFactory.Add(builder, "ASIN", T.Asin);
+    public static TransformerRule<T> Asin<T>() where T : ITrigonometricFunctions<T> =>
+        RuleFactory.Create<T>("ASIN", v => T.Asin(v));
 
-    public static PropertyRuleBuilder<T> Acos<T>(this PropertyRuleBuilder<T> builder) where T : ITrigonometricFunctions<T> =>
-        RuleFactory.Add(builder, "ACOS", T.Acos);
+    public static TransformerRule<T> Acos<T>() where T : ITrigonometricFunctions<T> =>
+        RuleFactory.Create<T>("ACOS", v => T.Acos(v));
 
-    public static PropertyRuleBuilder<T> Atan<T>(this PropertyRuleBuilder<T> builder) where T : ITrigonometricFunctions<T> =>
-        RuleFactory.Add(builder, "ATAN", T.Atan);
+    public static TransformerRule<T> Atan<T>() where T : ITrigonometricFunctions<T> =>
+        RuleFactory.Create<T>("ATAN", v => T.Atan(v));
 
-    public static PropertyRuleBuilder<T> DegreesToRadians<T>(this PropertyRuleBuilder<T> builder) where T : ITrigonometricFunctions<T> =>
-        RuleFactory.Add(builder, "DEGREES_TO_RADIANS", T.DegreesToRadians);
+    public static TransformerRule<T> DegreesToRadians<T>() where T : ITrigonometricFunctions<T> =>
+        RuleFactory.Create<T>("DEGREES_TO_RADIANS", v => T.DegreesToRadians(v));
 
-    public static PropertyRuleBuilder<T> RadiansToDegrees<T>(this PropertyRuleBuilder<T> builder) where T : ITrigonometricFunctions<T> =>
-        RuleFactory.Add(builder, "RADIANS_TO_DEGREES", T.RadiansToDegrees);
+    public static TransformerRule<T> RadiansToDegrees<T>() where T : ITrigonometricFunctions<T> =>
+        RuleFactory.Create<T>("RADIANS_TO_DEGREES", v => T.RadiansToDegrees(v));
 
-    public static PropertyRuleBuilder<T> Sinh<T>(this PropertyRuleBuilder<T> builder) where T : IHyperbolicFunctions<T> =>
-        RuleFactory.Add(builder, "SINH", T.Sinh);
+    public static TransformerRule<T> Sinh<T>() where T : IHyperbolicFunctions<T> =>
+        RuleFactory.Create<T>("SINH", v => T.Sinh(v));
 
-    public static PropertyRuleBuilder<T> Cosh<T>(this PropertyRuleBuilder<T> builder) where T : IHyperbolicFunctions<T> =>
-        RuleFactory.Add(builder, "COSH", T.Cosh);
+    public static TransformerRule<T> Cosh<T>() where T : IHyperbolicFunctions<T> =>
+        RuleFactory.Create<T>("COSH", v => T.Cosh(v));
 
-    public static PropertyRuleBuilder<T> Tanh<T>(this PropertyRuleBuilder<T> builder) where T : IHyperbolicFunctions<T> =>
-        RuleFactory.Add(builder, "TANH", T.Tanh);
+    public static TransformerRule<T> Tanh<T>() where T : IHyperbolicFunctions<T> =>
+        RuleFactory.Create<T>("TANH", v => T.Tanh(v));
 
-    public static PropertyRuleBuilder<T> Asinh<T>(this PropertyRuleBuilder<T> builder) where T : IHyperbolicFunctions<T> =>
-        RuleFactory.Add(builder, "ASINH", T.Asinh);
+    public static TransformerRule<T> Asinh<T>() where T : IHyperbolicFunctions<T> =>
+        RuleFactory.Create<T>("ASINH", v => T.Asinh(v));
 
-    public static PropertyRuleBuilder<T> Acosh<T>(this PropertyRuleBuilder<T> builder) where T : IHyperbolicFunctions<T> =>
-        RuleFactory.Add(builder, "ACOSH", T.Acosh);
+    public static TransformerRule<T> Acosh<T>() where T : IHyperbolicFunctions<T> =>
+        RuleFactory.Create<T>("ACOSH", v => T.Acosh(v));
 
-    public static PropertyRuleBuilder<T> Atanh<T>(this PropertyRuleBuilder<T> builder) where T : IHyperbolicFunctions<T> =>
-        RuleFactory.Add(builder, "ATANH", T.Atanh);
+    public static TransformerRule<T> Atanh<T>() where T : IHyperbolicFunctions<T> =>
+        RuleFactory.Create<T>("ATANH", v => T.Atanh(v));
 }
