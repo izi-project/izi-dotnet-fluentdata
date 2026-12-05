@@ -10,14 +10,14 @@ public class Validator<T> : IValidator<T>
     {
         var property = new PropertyValidator<T, TProperty>(selector);
         _validators.Add(property);
-        return new PropertyRuleBuilder<T, TProperty>(property.Rules, property);
+        return new PropertyRuleBuilder<T, TProperty>(property.Rules, () => property.Dependent);
     }
 
     public PropertyRuleBuilder<T, string> RuleFor(Expression<Func<T, string?>> selector)
     {
         var property = new PropertyValidator<T, string?>(selector);
         _validators.Add(property);
-        return new PropertyRuleBuilder<T, string>(property.Rules!, property);
+        return new PropertyRuleBuilder<T, string>(property.Rules!, () => property.Dependent);
     }
 
     public PropertyRuleBuilder<T, TProperty?> RuleFor<TProperty>(Expression<Func<T, TProperty?>> selector, Action<Validator<TProperty>> configure)
@@ -31,7 +31,7 @@ public class Validator<T> : IValidator<T>
         var property = new PropertyValidator<T, TProperty?>(selector);
         property.Rules.Add(nested!);
         _validators.Add(property);
-        return new PropertyRuleBuilder<T, TProperty?>(property.Rules, property);
+        return new PropertyRuleBuilder<T, TProperty?>(property.Rules, () => property.Dependent);
     }
 
     public ValueTask<ValidationResult> ValidateAsync(T instance, CancellationToken cancellationToken = default)

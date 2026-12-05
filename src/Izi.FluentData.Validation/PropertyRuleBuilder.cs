@@ -3,12 +3,12 @@ namespace Izi.FluentData.Validation;
 public sealed class PropertyRuleBuilder<T, TProperty>
 {
     private readonly List<IValidator<TProperty>> _rules;
-    private readonly IPropertyValidator<T> _property;
+    private readonly Func<Validator<T>> _dependent;
 
-    internal PropertyRuleBuilder(List<IValidator<TProperty>> rules, IPropertyValidator<T> property)
+    internal PropertyRuleBuilder(List<IValidator<TProperty>> rules, Func<Validator<T>> dependent)
     {
         _rules = rules;
-        _property = property;
+        _dependent = dependent;
     }
 
     public PropertyRuleBuilder<T, TProperty> AddRule(IValidator<TProperty> rule)
@@ -21,7 +21,7 @@ public sealed class PropertyRuleBuilder<T, TProperty>
     public PropertyRuleBuilder<T, TProperty> WithDependent(Action<Validator<T>> configure)
     {
         ArgumentNullException.ThrowIfNull(configure);
-        configure(_property.Dependent);
+        configure(_dependent());
         return this;
     }
 }

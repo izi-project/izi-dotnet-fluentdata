@@ -3,12 +3,7 @@ using System.Reflection;
 
 namespace Izi.FluentData.Validation;
 
-internal interface IPropertyValidator<T>
-{
-    Validator<T> Dependent { get; }
-}
-
-internal sealed class PropertyValidator<T, TProperty> : IValidator<T>, IPropertyValidator<T>
+internal sealed class PropertyValidator<T, TProperty> : IValidator<T>
 {
     private readonly string _propertyName;
     private readonly Func<T, TProperty> _getter;
@@ -16,7 +11,7 @@ internal sealed class PropertyValidator<T, TProperty> : IValidator<T>, IProperty
 
     internal List<IValidator<TProperty>> Rules { get; } = [];
 
-    public Validator<T> Dependent => _dependent ??= new Validator<T>();
+    internal Validator<T> Dependent => _dependent ??= new Validator<T>();
 
     public PropertyValidator(Expression<Func<T, TProperty>> selector)
     {
