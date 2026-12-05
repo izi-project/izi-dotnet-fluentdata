@@ -5,6 +5,8 @@ public sealed class TransformerRule<T> : ITransformer<T>
     private readonly string? _ruleName;
     private readonly Func<T, CancellationToken, ValueTask<T>> _transform;
 
+    public string? RuleName => _ruleName;
+
     public TransformerRule(Func<T, CancellationToken, ValueTask<T>> transform) : this(null, transform) {}
     public TransformerRule(string? ruleName, Func<T, CancellationToken, ValueTask<T>> transform)
     {
