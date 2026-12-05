@@ -13,8 +13,7 @@ public class Transformer<T> : ITransformer<T>
         return new PropertyRuleBuilder<TProperty>(property.Rules);
     }
 
-    public void RuleFor<TProperty>(Expression<Func<T, TProperty?>> selector, Action<Transformer<TProperty>> configure)
-        where TProperty : class
+    public void RuleFor<TProperty>(Expression<Func<T, TProperty?>> selector, Action<Transformer<TProperty>> configure) where TProperty : class
     {
         ArgumentNullException.ThrowIfNull(configure);
 
