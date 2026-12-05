@@ -1,7 +1,9 @@
 namespace Izi.FluentData.Transformer.Rules;
 
+/// <summary>Rules for comparable values.</summary>
 public static class ComparableRules
 {
+    /// <summary>Keeps the value between <paramref name="min"/> and <paramref name="max"/>. Null stays null.</summary>
     public static TransformerRule<T> Clamp<T>(T min, T max) where T : IComparable<T>
     {
         if (min.CompareTo(max) > 0)

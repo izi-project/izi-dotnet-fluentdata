@@ -1,5 +1,6 @@
 namespace Izi.FluentData.Validation.Rules;
 
+/// <summary>ISO 3166-1 country codes and ISO 4217 currency codes.</summary>
 internal static class IsoCodes
 {
     private static readonly string[] CountryRows =

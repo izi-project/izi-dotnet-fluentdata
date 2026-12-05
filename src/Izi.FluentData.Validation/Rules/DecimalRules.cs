@@ -1,10 +1,13 @@
 namespace Izi.FluentData.Validation.Rules;
 
+/// <summary>Validation rules for decimals.</summary>
 public static class DecimalRules
 {
+    /// <summary>Fails unless the number fits SQL decimal(<paramref name="precision"/>, <paramref name="scale"/>). Trailing zeros are ignored.</summary>
     public static ValidatorRule<decimal> PrecisionScale(int precision, int scale, string? message = null) =>
         PrecisionScale(precision, scale, RuleFactory.Message<decimal>(message ?? $"Value must have at most {precision} digits in total, with at most {scale} decimal places."));
 
+    /// <summary>Fails unless the number fits SQL decimal(<paramref name="precision"/>, <paramref name="scale"/>). Trailing zeros are ignored. The message is built from the failing value.</summary>
     public static ValidatorRule<decimal> PrecisionScale(int precision, int scale, Func<decimal, string> message)
     {
         ArgumentNullException.ThrowIfNull(message);

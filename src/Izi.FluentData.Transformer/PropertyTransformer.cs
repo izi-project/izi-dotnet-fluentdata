@@ -3,6 +3,7 @@ using System.Reflection;
 
 namespace Izi.FluentData.Transformer;
 
+/// <summary>Reads one property, runs its rules in order and writes the result back.</summary>
 internal sealed class PropertyTransformer<T, TProperty> : ITransformer<T>
 {
     private readonly string? _propertyName;
@@ -13,6 +14,9 @@ internal sealed class PropertyTransformer<T, TProperty> : ITransformer<T>
 
     internal List<ITransformer<TProperty>> Rules { get; } = [];
 
+    /// <summary>
+    /// Builds the getter and setter once. Only direct members such as <c>x =&gt; x.Name</c> are accepted.
+    /// </summary>
     public PropertyTransformer(Expression<Func<T, TProperty>> selector)
     {
         ArgumentNullException.ThrowIfNull(selector);
@@ -53,6 +57,7 @@ internal sealed class PropertyTransformer<T, TProperty> : ITransformer<T>
 
             return new ValueTask<T>(_setter(instance, value));
         }
+        // Prefix the property name so nested errors read "Address.City".
         catch (TransformationException e)
         {
             AddPropertyName(e);
@@ -93,6 +98,9 @@ internal sealed class PropertyTransformer<T, TProperty> : ITransformer<T>
         return e.WithPropertyName(string.IsNullOrEmpty(e.PropertyName) ? _propertyName : $"{_propertyName}.{e.PropertyName}");
     }
 
+    /// <summary>
+    /// Uses fast delegates for class properties (Native AOT friendly) and compiled expressions for structs and fields.
+    /// </summary>
     private static (Func<T, TProperty> Getter, Func<T, TProperty, T> Setter) CreateAccessors(Expression<Func<T, TProperty>> selector, MemberExpression member)
     {
         if (!typeof(T).IsValueType && member.Member is PropertyInfo { GetMethod: { } getMethod, SetMethod: { } setMethod })

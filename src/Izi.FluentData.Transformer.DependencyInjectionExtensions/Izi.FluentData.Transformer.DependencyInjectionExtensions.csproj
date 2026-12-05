@@ -1,9 +1,9 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
   <PropertyGroup>
-    <TargetFramework>net10.0</TargetFramework>
-    <ImplicitUsings>enable</ImplicitUsings>
-    <Nullable>enable</Nullable>
+    <Title>Izi.FluentData Transformer - DI Extensions</Title>
+    <Description>Microsoft.Extensions.DependencyInjection helpers (AddTransformer, AddTransformers) for Izi.FluentData.Transformer.</Description>
+    <PackageTags>transformation;dependencyinjection;di;fluent</PackageTags>
   </PropertyGroup>
 
   <ItemGroup>

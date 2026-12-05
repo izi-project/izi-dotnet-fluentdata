@@ -3,6 +3,9 @@ using System.Reflection;
 
 namespace Izi.FluentData.Validation;
 
+/// <summary>
+/// Reads one property and runs its rules in order, stopping at the first failure. Dependents run only when all rules pass.
+/// </summary>
 internal sealed class PropertyValidator<T, TProperty> : IValidator<T>
 {
     private readonly string _propertyName;
@@ -11,8 +14,10 @@ internal sealed class PropertyValidator<T, TProperty> : IValidator<T>
 
     internal List<IValidator<TProperty>> Rules { get; } = [];
 
+    /// <summary>Rules on the root object that depend on this property. Created on first use.</summary>
     internal Validator<T> Dependent => _dependent ??= new Validator<T>();
 
+    /// <summary>Builds the getter once. Only direct members such as <c>x =&gt; x.Name</c> are accepted.</summary>
     public PropertyValidator(Expression<Func<T, TProperty>> selector)
     {
         ArgumentNullException.ThrowIfNull(selector);
@@ -71,6 +76,7 @@ internal sealed class PropertyValidator<T, TProperty> : IValidator<T>
             : await _dependent.ValidateAsync(instance, cancellationToken).ConfigureAwait(false);
     }
 
+    /// <summary>Prefixes the property name so nested errors read <c>Address.City</c>.</summary>
     private ValidationResult AddPropertyName(ValidationResult result)
     {
         var errors = new ValidationError[result.Errors.Count];
@@ -84,6 +90,9 @@ internal sealed class PropertyValidator<T, TProperty> : IValidator<T>
         return ValidationResult.Failure(errors);
     }
 
+    /// <summary>
+    /// Uses a fast delegate for class properties (Native AOT friendly) and a compiled expression for structs and fields.
+    /// </summary>
     private static Func<T, TProperty> CreateGetter(Expression<Func<T, TProperty>> selector, MemberExpression member)
     {
         if (!typeof(T).IsValueType && member.Member is PropertyInfo { GetMethod: { } getMethod })

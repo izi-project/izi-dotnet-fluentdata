@@ -1,5 +1,8 @@
 namespace Izi.FluentData.Validation;
 
+/// <summary>
+/// Adds rules to one property. <typeparamref name="T"/> is the root type and <typeparamref name="TProperty"/> the property type.
+/// </summary>
 public sealed class PropertyRuleBuilder<T, TProperty>
 {
     private readonly List<IValidator<TProperty>> _rules;
@@ -11,6 +14,7 @@ public sealed class PropertyRuleBuilder<T, TProperty>
         _dependent = dependent;
     }
 
+    /// <summary>Adds a rule. Rules run in order and stop at the first failure.</summary>
     public PropertyRuleBuilder<T, TProperty> AddRule(IValidator<TProperty> rule)
     {
         ArgumentNullException.ThrowIfNull(rule);
@@ -18,6 +22,7 @@ public sealed class PropertyRuleBuilder<T, TProperty>
         return this;
     }
 
+    /// <summary>Adds rules on the root object that only run when every rule of this property passed.</summary>
     public PropertyRuleBuilder<T, TProperty> WithDependent(Action<Validator<T>> configure)
     {
         ArgumentNullException.ThrowIfNull(configure);

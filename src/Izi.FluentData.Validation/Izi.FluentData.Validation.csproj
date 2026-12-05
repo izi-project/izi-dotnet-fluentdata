@@ -1,9 +1,9 @@
-﻿<Project Sdk="Microsoft.NET.Sdk">
+<Project Sdk="Microsoft.NET.Sdk">
 
   <PropertyGroup>
-    <TargetFramework>net10.0</TargetFramework>
-    <ImplicitUsings>enable</ImplicitUsings>
-    <Nullable>enable</Nullable>
+    <Title>Izi.FluentData Validation</Title>
+    <Description>Fluent, dependency-free object validation for .NET. Declare per-property rules with nested objects, dependent rules and async checks. Allocation-free when valid. Native AOT friendly.</Description>
+    <PackageTags>validation;validator;fluent;rules;dto;grpc;aot</PackageTags>
   </PropertyGroup>
 
 </Project>

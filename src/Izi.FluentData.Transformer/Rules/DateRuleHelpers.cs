@@ -1,5 +1,6 @@
 namespace Izi.FluentData.Transformer.Rules;
 
+/// <summary>Shared date and time math used by the date rules.</summary>
 internal static class DateRuleHelpers
 {
     internal static long RequirePositive(TimeSpan interval) =>
