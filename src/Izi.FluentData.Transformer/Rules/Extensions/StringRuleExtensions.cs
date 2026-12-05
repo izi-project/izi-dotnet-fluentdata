@@ -1,7 +1,7 @@
 using System.Globalization;
 using System.Text.RegularExpressions;
 
-namespace Izi.FluentData.Transformer.Rules;
+namespace Izi.FluentData.Transformer.Rules.Extensions;
 
 public static class StringRuleExtensions
 {
