@@ -12,6 +12,8 @@ public sealed record ValidationError(string? PropertyName, string? RuleName, str
 
 public sealed class ValidationResult
 {
+    private static readonly ValidationResult SuccessResult = new([]);
+
     public IReadOnlyList<ValidationError> Errors { get; }
 
     public bool IsValid => Errors.Count == 0;
@@ -20,7 +22,7 @@ public sealed class ValidationResult
 
     public static ValidationResult Success()
     {
-        return new([]);
+        return SuccessResult;
     }
 
     public static ValidationResult Failure(IReadOnlyList<ValidationError> errors)
