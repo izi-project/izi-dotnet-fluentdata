@@ -8,7 +8,7 @@ public class TransformationException : Exception
                                     or InsufficientExecutionStackException);
 
     public static TransformationException Wrap(Exception e, string? ruleName = null, string? propertyName = null) =>
-        new TransformationException(e).WithRuleName(ruleName).WithPropertyName(propertyName);
+        new TransformationException(e.Message, e).WithRuleName(ruleName).WithPropertyName(propertyName);
 
     public string? RuleName { get; private set; }
     public string? PropertyName { get; private set; }
@@ -22,10 +22,6 @@ public class TransformationException : Exception
     }
 
     public TransformationException(string? message, Exception? innerException) : base(message, innerException)
-    {
-    }
-
-    public TransformationException(Exception innerException) : base(innerException?.Message, innerException)
     {
     }
 
