@@ -1,118 +1,100 @@
-using static Izi.FluentData.Transformer.Rules.TransformerRules;
+using Izi.FluentData.Transformer.Rules;
 
 namespace Izi.FluentData.Transformer.Tests;
 
-/// <summary>
-/// Covers the generic-math numeric rules across several numeric types: arithmetic, absolute value and negation,
-/// clamp, normalisation, the rounding family (with banker's default and explicit modes), roots/powers, and the
-/// exponential/logarithmic/trigonometric families.
-/// </summary>
 public class NumericRuleTests
 {
-    // ---- Arithmetic ----
-    [Fact]
-    public async Task Add_offsets_value() => Assert.Equal(7, await Add(2).TransformAsync(5));
+    private static T Run<T>(TransformerRule<T> rule, T value) => rule.TransformAsync(value).Result;
 
     [Fact]
-    public async Task Subtract_offsets_value() => Assert.Equal(3, await Subtract(2).TransformAsync(5));
-
-    [Fact]
-    public async Task Multiply_scales_value() => Assert.Equal(10, await Multiply(2).TransformAsync(5));
-
-    [Fact]
-    public async Task Divide_scales_value() => Assert.Equal(5, await Divide(2).TransformAsync(10));
-
-    // ---- Abs / Invert ----
-    [Fact]
-    public async Task Abs_int() => Assert.Equal(5, await Abs<int>().TransformAsync(-5));
-
-    [Fact]
-    public async Task Abs_decimal() => Assert.Equal(2.5m, await Abs<decimal>().TransformAsync(-2.5m));
-
-    [Fact]
-    public async Task Abs_double() => Assert.Equal(3.0, await Abs<double>().TransformAsync(-3.0), 5);
-
-    [Fact]
-    public async Task Invert_negates() => Assert.Equal(-5, await Invert<int>().TransformAsync(5));
-
-    // ---- Clamp ----
-    [Theory]
-    [InlineData(15, 10)]   // above max
-    [InlineData(-3, 0)]    // below min
-    [InlineData(5, 5)]     // within range
-    public async Task Clamp_int(int input, int expected)
-        => Assert.Equal(expected, await Clamp(0, 10).TransformAsync(input));
-
-    [Fact]
-    public async Task Clamp_decimal()
-        => Assert.Equal(1000m, await Clamp(0m, 1000m).TransformAsync(5000m));
-
-    // ---- Normalize ----
-    [Fact]
-    public async Task Normalize_maps_into_unit_range()
-        => Assert.Equal(0.5, await Normalize(0.0, 10.0).TransformAsync(5.0), 5);
-
-    // ---- Rounding ----
-    [Fact]
-    public async Task Round_defaults_to_banker_rounding_zero_digits()
+    public void Arithmetic()
     {
-        Assert.Equal(2m, await Round<decimal>().TransformAsync(2.5m)); // ToEven -> 2
-        Assert.Equal(4m, await Round<decimal>().TransformAsync(3.5m)); // ToEven -> 4
+        Assert.Equal(7, Run(NumericRules.Add(2), 5));
+        Assert.Equal(3, Run(NumericRules.Subtract(2), 5));
+        Assert.Equal(10, Run(NumericRules.Multiply(2), 5));
+        Assert.Equal(2.5m, Run(NumericRules.Divide(2m), 5m));
+        Assert.Equal(5, Run(NumericRules.Abs<int>(), -5));
+        Assert.Equal(-5, Run(NumericRules.Negate<int>(), 5));
     }
 
     [Fact]
-    public async Task Round_with_digits_and_away_from_zero()
-        => Assert.Equal(2.35m, await Round<decimal>(2, MidpointRounding.AwayFromZero).TransformAsync(2.345m));
-
-    [Fact]
-    public async Task Truncate_drops_fraction()
+    public void Rounding()
     {
-        Assert.Equal(2m, await Truncate<decimal>().TransformAsync(2.9m));
-        Assert.Equal(-2m, await Truncate<decimal>().TransformAsync(-2.9m));
+        Assert.Equal(1.23m, Run(NumericRules.Round<decimal>(2), 1.234m));
+        Assert.Equal(2m, Run(NumericRules.Round<decimal>(), 2.5m));
+        Assert.Equal(3m, Run(NumericRules.Round<decimal>(0, MidpointRounding.AwayFromZero), 2.5m));
+        Assert.Equal(1.0, Run(NumericRules.Floor<double>(), 1.9));
+        Assert.Equal(2.0, Run(NumericRules.Ceiling<double>(), 1.1));
+        Assert.Equal(-1.0, Run(NumericRules.Truncate<double>(), -1.9));
     }
 
     [Fact]
-    public async Task Ceiling_rounds_up()
+    public void Normalize_maps_into_zero_to_one()
     {
-        Assert.Equal(3m, await Ceiling<decimal>().TransformAsync(2.1m));
-        Assert.Equal(-2m, await Ceiling<decimal>().TransformAsync(-2.1m));
+        Assert.Equal(0.5, Run(NumericRules.Normalize(0.0, 10.0), 5.0));
     }
 
     [Fact]
-    public async Task Floor_rounds_down()
+    public void Integer_division_by_zero_throws()
     {
-        Assert.Equal(2m, await Floor<decimal>().TransformAsync(2.9m));
-        Assert.Equal(-3m, await Floor<decimal>().TransformAsync(-2.1m));
+        var e = Assert.Throws<TransformationException>(() => Run(NumericRules.Divide(0), 1));
+
+        Assert.Equal("DIVIDE", e.RuleName);
     }
 
-    // ---- Roots / powers ----
     [Fact]
-    public async Task Sqrt_of_nine() => Assert.Equal(3.0, await Sqrt<double>().TransformAsync(9.0), 5);
+    public void Clamp_limits_the_value()
+    {
+        Assert.Equal(0, Run(ComparableRules.Clamp(0, 10), -5));
+        Assert.Equal(10, Run(ComparableRules.Clamp(0, 10), 50));
+        Assert.Equal(5, Run(ComparableRules.Clamp(0, 10), 5));
+        Assert.Equal("b", Run(ComparableRules.Clamp("b", "d"), "a"));
+        Assert.Null(Run(ComparableRules.Clamp("b", "d"), null!));
+    }
 
     [Fact]
-    public async Task Cbrt_of_twentyseven() => Assert.Equal(3.0, await Cbrt<double>().TransformAsync(27.0), 5);
+    public void Clamp_rejects_inverted_bounds()
+    {
+        Assert.Throws<ArgumentException>(() => ComparableRules.Clamp(10, 0));
+    }
 
     [Fact]
-    public async Task RootN_fourth_root() => Assert.Equal(2.0, await RootN<double>(4).TransformAsync(16.0), 5);
+    public void Math_functions()
+    {
+        Assert.Equal(3.0, Run(MathRules.Sqrt<double>(), 9.0), 10);
+        Assert.Equal(2.0, Run(MathRules.Cbrt<double>(), 8.0), 10);
+        Assert.Equal(2.0, Run(MathRules.RootN<double>(4), 16.0), 10);
+        Assert.Equal(8.0, Run(MathRules.Pow(3.0), 2.0), 10);
+        Assert.Equal(Math.E, Run(MathRules.Exp<double>(), 1.0), 10);
+        Assert.Equal(8.0, Run(MathRules.Exp2<double>(), 3.0), 10);
+        Assert.Equal(100.0, Run(MathRules.Exp10<double>(), 2.0), 10);
+        Assert.Equal(1.0, Run(MathRules.Log<double>(), Math.E), 10);
+        Assert.Equal(3.0, Run(MathRules.Log(2.0), 8.0), 10);
+        Assert.Equal(3.0, Run(MathRules.Log2<double>(), 8.0), 10);
+        Assert.Equal(2.0, Run(MathRules.Log10<double>(), 100.0), 10);
+    }
 
     [Fact]
-    public async Task Pow_raises() => Assert.Equal(8.0, await Pow(3.0).TransformAsync(2.0), 5);
-
-    // ---- Exponential / logarithmic ----
-    [Fact]
-    public async Task Exp2_and_Log2_round_trip() => Assert.Equal(8.0, await Exp2<double>().TransformAsync(3.0), 5);
-
-    [Fact]
-    public async Task Log10_of_thousand() => Assert.Equal(3.0, await Log10<double>().TransformAsync(1000.0), 5);
-
-    [Fact]
-    public async Task Log_with_base() => Assert.Equal(2.0, await Log(3.0).TransformAsync(9.0), 5);
-
-    // ---- Trigonometric ----
-    [Fact]
-    public async Task DegreesToRadians_converts()
-        => Assert.Equal(Math.PI, await DegreesToRadians<double>().TransformAsync(180.0), 5);
+    public void Trigonometric_functions()
+    {
+        Assert.Equal(1.0, Run(MathRules.Sin<double>(), Math.PI / 2), 10);
+        Assert.Equal(1.0, Run(MathRules.Cos<double>(), 0.0), 10);
+        Assert.Equal(1.0, Run(MathRules.Tan<double>(), Math.PI / 4), 10);
+        Assert.Equal(Math.PI / 2, Run(MathRules.Asin<double>(), 1.0), 10);
+        Assert.Equal(0.0, Run(MathRules.Acos<double>(), 1.0), 10);
+        Assert.Equal(Math.PI / 4, Run(MathRules.Atan<double>(), 1.0), 10);
+        Assert.Equal(Math.PI, Run(MathRules.DegreesToRadians<double>(), 180.0), 10);
+        Assert.Equal(180.0, Run(MathRules.RadiansToDegrees<double>(), Math.PI), 10);
+    }
 
     [Fact]
-    public async Task Sin_of_zero_is_zero() => Assert.Equal(0.0, await Sin<double>().TransformAsync(0.0), 5);
+    public void Hyperbolic_functions()
+    {
+        Assert.Equal(Math.Sinh(1.0), Run(MathRules.Sinh<double>(), 1.0), 10);
+        Assert.Equal(Math.Cosh(1.0), Run(MathRules.Cosh<double>(), 1.0), 10);
+        Assert.Equal(Math.Tanh(1.0), Run(MathRules.Tanh<double>(), 1.0), 10);
+        Assert.Equal(1.0, Run(MathRules.Asinh<double>(), Math.Sinh(1.0)), 10);
+        Assert.Equal(1.0, Run(MathRules.Acosh<double>(), Math.Cosh(1.0)), 10);
+        Assert.Equal(0.5, Run(MathRules.Atanh<double>(), Math.Tanh(0.5)), 10);
+    }
 }

@@ -1,18 +1,18 @@
-using Izi.FluentData.Validation.Rules;
+using Izi.FluentData.Validation.Rules.Extensions;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace Izi.FluentData.Validation.Tests;
 
-/// <summary>
-/// Covers the <c>AddValidator</c>/<c>AddValidators</c> registration helpers: interface and concrete
-/// resolution, singleton sharing versus transient lifetimes, instance and factory registration, assembly
-/// scanning, the non-validator-type guard, and that a resolved validator actually works.
-/// </summary>
 public class DependencyInjectionTests
 {
     public sealed class Sample
     {
-        public string Name { get; set; } = string.Empty;
+        public string Name { get; set; } = "";
+    }
+
+    public sealed class Other
+    {
+        public string Name { get; set; } = "";
     }
 
     public sealed class SampleValidator : Validator<Sample>
@@ -20,91 +20,118 @@ public class DependencyInjectionTests
         public SampleValidator() => RuleFor(x => x.Name).NotEmpty();
     }
 
-    [Fact]
-    public void AddValidator_registers_interface_and_concrete()
+    public sealed class DualValidator : IValidator<Sample>, IValidator<Other>
     {
-        var provider = new ServiceCollection()
-            .AddValidator<SampleValidator>()
-            .BuildServiceProvider();
+        public ValueTask<ValidationResult> ValidateAsync(Sample value, CancellationToken cancellationToken = default) => new(ValidationResult.Success());
+
+        public ValueTask<ValidationResult> ValidateAsync(Other value, CancellationToken cancellationToken = default) => new(ValidationResult.Success());
+    }
+
+    public abstract class AbstractValidator : Validator<Sample>;
+
+    [Fact]
+    public void Registers_the_interface_and_the_concrete_type()
+    {
+        var provider = new ServiceCollection().AddValidator<SampleValidator>().BuildServiceProvider();
 
         Assert.NotNull(provider.GetService<IValidator<Sample>>());
         Assert.NotNull(provider.GetService<SampleValidator>());
     }
 
     [Fact]
-    public void Default_lifetime_is_singleton_shared_across_interface_and_concrete()
+    public void Default_lifetime_is_a_shared_singleton()
     {
-        var provider = new ServiceCollection()
-            .AddValidator<SampleValidator>()
-            .BuildServiceProvider();
+        var provider = new ServiceCollection().AddValidator<SampleValidator>().BuildServiceProvider();
 
         var viaInterface = provider.GetRequiredService<IValidator<Sample>>();
-        var viaConcrete = provider.GetRequiredService<SampleValidator>();
 
-        // Forwarding means both resolve to the very same singleton instance.
-        Assert.Same(viaInterface, viaConcrete);
+        Assert.Same(viaInterface, provider.GetRequiredService<SampleValidator>());
         Assert.Same(viaInterface, provider.GetRequiredService<IValidator<Sample>>());
     }
 
     [Fact]
-    public void Transient_lifetime_yields_new_instances()
+    public void Transient_lifetime_creates_new_instances()
     {
-        var provider = new ServiceCollection()
-            .AddValidator<SampleValidator>(ServiceLifetime.Transient)
-            .BuildServiceProvider();
+        var provider = new ServiceCollection().AddValidator<SampleValidator>(ServiceLifetime.Transient).BuildServiceProvider();
 
-        Assert.NotSame(
-            provider.GetRequiredService<IValidator<Sample>>(),
-            provider.GetRequiredService<IValidator<Sample>>());
+        Assert.NotSame(provider.GetRequiredService<IValidator<Sample>>(), provider.GetRequiredService<IValidator<Sample>>());
     }
 
     [Fact]
-    public void AddValidator_instance_registers_singleton()
+    public void Scoped_lifetime_is_shared_within_a_scope()
+    {
+        var provider = new ServiceCollection().AddValidator<SampleValidator>(ServiceLifetime.Scoped).BuildServiceProvider();
+
+        using var first = provider.CreateScope();
+        using var second = provider.CreateScope();
+
+        Assert.Same(first.ServiceProvider.GetRequiredService<IValidator<Sample>>(), first.ServiceProvider.GetRequiredService<SampleValidator>());
+        Assert.NotSame(first.ServiceProvider.GetRequiredService<IValidator<Sample>>(), second.ServiceProvider.GetRequiredService<IValidator<Sample>>());
+    }
+
+    [Fact]
+    public void One_type_can_serve_several_interfaces()
+    {
+        var provider = new ServiceCollection().AddValidator<DualValidator>().BuildServiceProvider();
+
+        Assert.Same(provider.GetRequiredService<IValidator<Sample>>(), provider.GetRequiredService<IValidator<Other>>());
+    }
+
+    [Fact]
+    public void Registers_an_instance()
     {
         var instance = new SampleValidator();
-        var provider = new ServiceCollection()
-            .AddValidator<Sample>(instance)
-            .BuildServiceProvider();
+
+        var provider = new ServiceCollection().AddValidator<Sample>(instance).BuildServiceProvider();
 
         Assert.Same(instance, provider.GetRequiredService<IValidator<Sample>>());
     }
 
     [Fact]
-    public void AddValidator_factory_is_used()
+    public void Registers_a_factory()
     {
         var instance = new SampleValidator();
-        var provider = new ServiceCollection()
-            .AddValidator<Sample>(_ => instance)
-            .BuildServiceProvider();
+
+        var provider = new ServiceCollection().AddValidator<Sample>(_ => instance).BuildServiceProvider();
 
         Assert.Same(instance, provider.GetRequiredService<IValidator<Sample>>());
     }
 
     [Fact]
-    public void AddValidators_scans_assembly()
+    public void Scans_assemblies()
     {
-        var provider = new ServiceCollection()
-            .AddValidators(ServiceLifetime.Singleton, typeof(SampleValidator).Assembly)
-            .BuildServiceProvider();
+        var provider = new ServiceCollection().AddValidators(typeof(SampleValidator).Assembly).BuildServiceProvider();
 
         Assert.NotNull(provider.GetService<IValidator<Sample>>());
+        Assert.NotNull(provider.GetService<IValidator<Other>>());
     }
 
     [Fact]
-    public void AddValidator_rejects_non_validator_type()
-        => Assert.Throws<ArgumentException>(() =>
-            new ServiceCollection().AddValidator(typeof(Sample)));
+    public void Rejects_invalid_types()
+    {
+        var services = new ServiceCollection();
+
+        Assert.Throws<ArgumentException>(() => services.AddValidator(typeof(Sample)));
+        Assert.Throws<ArgumentException>(() => services.AddValidator(typeof(AbstractValidator)));
+    }
+
+    [Fact]
+    public void Rejects_nulls()
+    {
+        var services = new ServiceCollection();
+
+        Assert.Throws<ArgumentNullException>(() => services.AddValidator((Type)null!));
+        Assert.Throws<ArgumentNullException>(() => services.AddValidator<Sample>((IValidator<Sample>)null!));
+        Assert.Throws<ArgumentNullException>(() => services.AddValidator<Sample>((Func<IServiceProvider, IValidator<Sample>>)null!));
+    }
 
     [Fact]
     public async Task Resolved_validator_works()
     {
-        var provider = new ServiceCollection()
-            .AddValidator<SampleValidator>()
-            .BuildServiceProvider();
-
+        var provider = new ServiceCollection().AddValidator<SampleValidator>().BuildServiceProvider();
         var validator = provider.GetRequiredService<IValidator<Sample>>();
 
-        Assert.Empty(await validator.ValidateAsync(new Sample { Name = "ok" }));
-        Assert.Single(await validator.ValidateAsync(new Sample { Name = "" }));
+        Assert.True((await validator.ValidateAsync(new Sample { Name = "ok" })).IsValid);
+        Assert.False((await validator.ValidateAsync(new Sample { Name = "" })).IsValid);
     }
 }

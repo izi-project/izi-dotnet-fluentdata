@@ -1,69 +1,108 @@
 using BenchmarkDotNet.Attributes;
 using Izi.FluentData.Transformer.Rules;
+using Izi.FluentData.Transformer.Rules.Extensions;
 
 namespace Izi.FluentData.Transformer.Benchmarks;
 
-/// <summary>
-/// Measures throughput and allocations of the transformer pipeline at three granularities: a single rule, a
-/// freestanding multi-step pipeline, and a full object transformer over several property pipelines.
-/// <see cref="MemoryDiagnoserAttribute"/> tracks allocations so the synchronous fast path can be verified to stay
-/// allocation-light (and the object transform allocation-free) in steady state.
-/// </summary>
 [MemoryDiagnoser]
 public class TransformerBenchmarks
 {
-    /// <summary>Sample target type whose properties exercise the string and numeric pipelines.</summary>
-    // Public because it appears in a public [Benchmark] method's return type.
-    public sealed class Person
+    public sealed class Address
     {
-        public string Name { get; set; } = string.Empty;
-        public string Description { get; set; } = string.Empty;
-        public decimal Total { get; set; }
+        public string Line1 { get; set; } = "";
+        public string City { get; set; } = "";
     }
 
-    private sealed class PersonTransformer : Transformer<Person>
+    public sealed class Customer
     {
-        public PersonTransformer()
+        public string Name { get; set; } = "";
+        public string? Email { get; set; }
+        public decimal Total { get; set; }
+        public DateTime CreatedAt { get; set; }
+        public Address? Address { get; set; }
+    }
+
+    private sealed class CustomerTransformer : Transformer<Customer>
+    {
+        public CustomerTransformer()
         {
-            RuleFor(x => x.Name).Trim().ToUpper();
-            RuleFor(x => x.Description).Trim().Truncate(50).DefaultIfEmpty("N/A");
-            RuleFor(x => x.Total).Round(2).Clamp(0m, 1000m);
+            RuleFor(x => x.Name).Trim().CollapseWhitespace().ToTitleCase();
+            RuleFor(x => x.Email).Trim().ToLower();
+            RuleFor(x => x.Total).Round(2).Clamp(0m, 1_000_000m);
+            RuleFor(x => x.CreatedAt).TruncateTo(TimeSpan.FromSeconds(1));
         }
     }
 
-    private readonly PersonTransformer _transformer = new();
+    private sealed class NestedCustomerTransformer : Transformer<Customer>
+    {
+        public NestedCustomerTransformer()
+        {
+            RuleFor(x => x.Name).Trim();
+            RuleFor(x => x.Address, address =>
+            {
+                address.RuleFor(a => a.Line1).Trim();
+                address.RuleFor(a => a.City).Trim().ToUpper();
+            });
+        }
+    }
 
-    // A freestanding multi-step string pipeline, built once from the fluent extensions.
-    private readonly Transformer<string> _stringPipeline =
-        new Transformer<string>().Trim().ToUpper().Truncate(50);
+    private static TransformerRule<string> YieldRule() => new(async (v, _) =>
+    {
+        await Task.Yield();
+        return v;
+    });
 
-    // A freestanding date/time pipeline over the new calendar rules.
-    private readonly Transformer<DateTime> _dateTimePipeline =
-        new Transformer<DateTime>().StartOfMonth().AddDays(9).WithHour(9);
+    private sealed class AsyncCustomerTransformer : Transformer<Customer>
+    {
+        public AsyncCustomerTransformer()
+        {
+            RuleFor(x => x.Name).AddRule(YieldRule());
+            RuleFor(x => x.Email).AddRule(YieldRule());
+        }
+    }
 
-    private readonly TransformerRule<string> _singleRule = TransformerRules.Trim();
+    private sealed class MixedCustomerTransformer : Transformer<Customer>
+    {
+        public MixedCustomerTransformer()
+        {
+            RuleFor(x => x.Name).Trim().AddRule(YieldRule()).ToUpper();
+            RuleFor(x => x.Email).Trim().ToLower();
+            RuleFor(x => x.Total).Round(2);
+        }
+    }
 
-    private Person _person = null!;
+    private readonly TransformerRule<string> _trim = StringRules.Trim();
+    private readonly CustomerTransformer _transformer = new();
+    private readonly NestedCustomerTransformer _nested = new();
+    private readonly AsyncCustomerTransformer _async = new();
+    private readonly MixedCustomerTransformer _mixed = new();
+    private Customer _customer = null!;
 
-    /// <summary>Re-seeds the shared <see cref="Person"/> before each benchmark run.</summary>
     [GlobalSetup]
-    public void Setup()
-        // Rules are idempotent, so steady-state still exercises the full pipeline.
-        => _person = new Person { Name = "  john doe  ", Description = "  some text  ", Total = 1234.5678m };
+    public void Setup() => _customer = new Customer
+    {
+        Name = "  ana   maria  ",
+        Email = "  Ana@Example.COM ",
+        Total = 1234.5678m,
+        CreatedAt = new DateTime(2024, 3, 13, 14, 37, 21, 500),
+        Address = new Address { Line1 = "  Rua A ", City = " lisboa " },
+    };
 
-    /// <summary>Baseline: a single trim rule, the cheapest possible step.</summary>
     [Benchmark(Baseline = true)]
-    public ValueTask<string> SingleRule() => _singleRule.TransformAsync("  hello world  ");
+    public ValueTask<string> SingleRule() => _trim.TransformAsync("  hello world  ");
 
-    /// <summary>A multi-step string pipeline composed from the fluent extensions.</summary>
     [Benchmark]
-    public ValueTask<string> StringPipeline() => _stringPipeline.TransformAsync("  hello world  ");
+    public ValueTask<Customer> ObjectTransformer() => _transformer.TransformAsync(_customer);
 
-    /// <summary>A multi-step date/time pipeline over the calendar rules.</summary>
     [Benchmark]
-    public ValueTask<DateTime> DateTimePipeline() => _dateTimePipeline.TransformAsync(new DateTime(2024, 3, 25, 14, 0, 0));
+    public ValueTask<Customer> NestedTransformer() => _nested.TransformAsync(_customer);
 
-    /// <summary>A full object transformer running every property pipeline over an instance.</summary>
     [Benchmark]
-    public ValueTask<Person> ObjectTransformer() => _transformer.TransformAsync(_person);
+    public async Task<Customer> AsyncTransformer() => await _async.TransformAsync(_customer);
+
+    [Benchmark]
+    public async Task<Customer> MixedTransformer() => await _mixed.TransformAsync(_customer);
+
+    [Benchmark]
+    public Customer BuildTransformer() => new CustomerTransformer().TransformAsync(_customer).Result;
 }
