@@ -8,9 +8,10 @@ internal sealed class PropertyTransformer<T, TProperty> : ITransformer<T>
     private readonly string? _propertyName;
     private readonly Func<T, TProperty> _getter;
     private readonly Func<T, TProperty, T> _setter;
-    private readonly List<ITransformer<TProperty>> _rules = [];
 
     public string? PropertyName => _propertyName;
+
+    internal List<ITransformer<TProperty>> Rules { get; } = [];
 
     public PropertyTransformer(Expression<Func<T, TProperty>> selector)
     {
@@ -31,13 +32,6 @@ internal sealed class PropertyTransformer<T, TProperty> : ITransformer<T>
         (_getter, _setter) = CreateAccessors(selector, member);
     }
 
-    public PropertyTransformer<T, TProperty> AddRule(ITransformer<TProperty> rule)
-    {
-        ArgumentNullException.ThrowIfNull(rule);
-        _rules.Add(rule);
-        return this;
-    }
-
     public ValueTask<T> TransformAsync(T instance, CancellationToken cancellationToken = default)
     {
         cancellationToken.ThrowIfCancellationRequested();
@@ -46,9 +40,9 @@ internal sealed class PropertyTransformer<T, TProperty> : ITransformer<T>
         {
             var value = _getter(instance);
 
-            for (var i = 0; i < _rules.Count; i++)
+            for (var i = 0; i < Rules.Count; i++)
             {
-                var pending = _rules[i].TransformAsync(value, cancellationToken);
+                var pending = Rules[i].TransformAsync(value, cancellationToken);
 
                 if (!pending.IsCompletedSuccessfully)
                 {
@@ -77,9 +71,9 @@ internal sealed class PropertyTransformer<T, TProperty> : ITransformer<T>
         {
             var value = await pending.ConfigureAwait(false);
 
-            for (var i = index + 1; i < _rules.Count; i++)
+            for (var i = index + 1; i < Rules.Count; i++)
             {
-                value = await _rules[i].TransformAsync(value, cancellationToken).ConfigureAwait(false);
+                value = await Rules[i].TransformAsync(value, cancellationToken).ConfigureAwait(false);
             }
 
             return _setter(instance, value);
