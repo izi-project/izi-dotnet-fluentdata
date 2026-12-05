@@ -17,8 +17,7 @@ internal sealed class PropertyTransformer<T, TProperty> : ITransformer<T>
     {
         ArgumentNullException.ThrowIfNull(selector);
 
-        if (selector.Body is not MemberExpression { Member: PropertyInfo or FieldInfo } member
-            || member.Expression != selector.Parameters[0])
+        if (selector.Body is not MemberExpression { Member: PropertyInfo or FieldInfo } member || member.Expression != selector.Parameters[0])
         {
             throw new ArgumentException($"'{selector}' must be a direct property or field access, such as x => x.Name.", nameof(selector));
         }

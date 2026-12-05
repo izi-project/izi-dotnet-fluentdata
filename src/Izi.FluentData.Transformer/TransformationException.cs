@@ -25,7 +25,7 @@ public class TransformationException : Exception
     {
     }
 
-    public TransformationException(Exception? innerException) : base(innerException?.Message, innerException)
+    public TransformationException(Exception innerException) : base(innerException?.Message, innerException)
     {
     }
 
