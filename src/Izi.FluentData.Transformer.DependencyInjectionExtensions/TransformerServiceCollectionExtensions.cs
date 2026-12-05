@@ -1,49 +1,48 @@
+using System.Diagnostics.CodeAnalysis;
 using System.Reflection;
 using Izi.FluentData.Transformer;
 
-// Placed in the DI namespace so the helpers surface wherever IServiceCollection is in scope.
 namespace Microsoft.Extensions.DependencyInjection;
 
-/// <summary>
-/// <see cref="IServiceCollection"/> extensions for registering <see cref="ITransformer{T}"/>
-/// implementations, including single-type, instance, factory, and assembly-scanning overloads.
-/// </summary>
+/// <summary>Registers transformers in an <see cref="IServiceCollection"/>.</summary>
 public static class TransformerServiceCollectionExtensions
 {
-    /// <summary>
-    /// Registers <typeparamref name="TImplementation"/> for every <see cref="ITransformer{T}"/>
-    /// it implements. Defaults to a singleton: a transformer compiles its property
-    /// getters/setters and builds its pipelines once in the constructor and is then
-    /// stateless and thread-safe, so a single shared instance is ideal.
-    /// </summary>
-    public static IServiceCollection AddTransformer<TImplementation>(this IServiceCollection services, ServiceLifetime lifetime = ServiceLifetime.Singleton) where TImplementation : class
-        => services.AddTransformer(typeof(TImplementation), lifetime);
+    private const DynamicallyAccessedMemberTypes ImplementationMembers =
+        DynamicallyAccessedMemberTypes.PublicConstructors | DynamicallyAccessedMemberTypes.Interfaces;
 
-    /// <summary>Non-generic variant of <see cref="AddTransformer{TImplementation}"/>.</summary>
-    public static IServiceCollection AddTransformer(this IServiceCollection services, Type implementationType, ServiceLifetime lifetime = ServiceLifetime.Singleton)
+    /// <summary>
+    /// Registers <typeparamref name="TImplementation"/> and every <see cref="ITransformer{T}"/> it implements as the same instance. Singleton by default.
+    /// </summary>
+    public static IServiceCollection AddTransformer<[DynamicallyAccessedMembers(ImplementationMembers)] TImplementation>(this IServiceCollection services, ServiceLifetime lifetime = ServiceLifetime.Singleton)
+        where TImplementation : class =>
+        services.AddTransformer(typeof(TImplementation), lifetime);
+
+    /// <summary>
+    /// Registers <paramref name="implementationType"/> and every <see cref="ITransformer{T}"/> it implements as the same instance. Singleton by default.
+    /// </summary>
+    public static IServiceCollection AddTransformer(this IServiceCollection services, [DynamicallyAccessedMembers(ImplementationMembers)] Type implementationType, ServiceLifetime lifetime = ServiceLifetime.Singleton)
     {
         ArgumentNullException.ThrowIfNull(services);
         ArgumentNullException.ThrowIfNull(implementationType);
 
         var serviceTypes = GetTransformerInterfaces(implementationType);
-        if (serviceTypes.Count == 0)
-            throw new ArgumentException(
-                $"{implementationType.Name} does not implement ITransformer<T>.", nameof(implementationType));
 
-        // Register the concrete type once...
+        if (implementationType.IsAbstract || implementationType.IsGenericTypeDefinition || serviceTypes.Count == 0)
+        {
+            throw new ArgumentException($"'{implementationType.Name}' must be a concrete type that implements ITransformer<T>.", nameof(implementationType));
+        }
+
         services.Add(new ServiceDescriptor(implementationType, implementationType, lifetime));
 
-        // ...then forward each ITransformer<T> to that registration so a singleton is
-        // never instantiated twice (and the concrete type stays resolvable on its own).
         foreach (var serviceType in serviceTypes)
         {
-            services.Add(new ServiceDescriptor(serviceType, sp => sp.GetRequiredService(implementationType), lifetime));
+            services.Add(new ServiceDescriptor(serviceType, provider => provider.GetRequiredService(implementationType), lifetime));
         }
 
         return services;
     }
 
-    /// <summary>Registers a pre-built transformer instance as a singleton.</summary>
+    /// <summary>Registers an existing transformer instance as a singleton.</summary>
     public static IServiceCollection AddTransformer<T>(this IServiceCollection services, ITransformer<T> instance)
     {
         ArgumentNullException.ThrowIfNull(services);
@@ -53,7 +52,7 @@ public static class TransformerServiceCollectionExtensions
         return services;
     }
 
-    /// <summary>Registers a transformer produced by a factory.</summary>
+    /// <summary>Registers a transformer created by <paramref name="factory"/>.</summary>
     public static IServiceCollection AddTransformer<T>(this IServiceCollection services, Func<IServiceProvider, ITransformer<T>> factory, ServiceLifetime lifetime = ServiceLifetime.Singleton)
     {
         ArgumentNullException.ThrowIfNull(services);
@@ -64,18 +63,24 @@ public static class TransformerServiceCollectionExtensions
     }
 
     /// <summary>
-    /// Scans the given assemblies and registers every concrete <see cref="ITransformer{T}"/>
-    /// implementation found.
+    /// Registers every concrete transformer found in <paramref name="assemblies"/> as a singleton. Not trim or Native AOT safe.
     /// </summary>
+    [RequiresUnreferencedCode("Assembly scanning is not trim or Native AOT safe. Register each type with AddTransformer<T>() instead.")]
+    public static IServiceCollection AddTransformers(this IServiceCollection services, params Assembly[] assemblies) =>
+        services.AddTransformers(ServiceLifetime.Singleton, assemblies);
+
+    /// <summary>
+    /// Registers every concrete transformer found in <paramref name="assemblies"/> with <paramref name="lifetime"/>. Not trim or Native AOT safe.
+    /// </summary>
+    [RequiresUnreferencedCode("Assembly scanning is not trim or Native AOT safe. Register each type with AddTransformer<T>() instead.")]
     public static IServiceCollection AddTransformers(this IServiceCollection services, ServiceLifetime lifetime, params Assembly[] assemblies)
     {
         ArgumentNullException.ThrowIfNull(services);
         ArgumentNullException.ThrowIfNull(assemblies);
 
-        foreach (var type in assemblies.SelectMany(a => a.DefinedTypes))
+        foreach (var type in assemblies.SelectMany(assembly => assembly.DefinedTypes))
         {
-            if (type is { IsAbstract: false, IsInterface: false, IsGenericTypeDefinition: false }
-                && GetTransformerInterfaces(type).Count > 0)
+            if (type is { IsAbstract: false, IsInterface: false, IsGenericTypeDefinition: false } && GetTransformerInterfaces(type).Count > 0)
             {
                 services.AddTransformer(type, lifetime);
             }
@@ -84,6 +89,6 @@ public static class TransformerServiceCollectionExtensions
         return services;
     }
 
-    private static List<Type> GetTransformerInterfaces(Type type)
-        => [.. type.GetInterfaces().Where(i => i.IsGenericType && i.GetGenericTypeDefinition() == typeof(ITransformer<>))];
+    private static List<Type> GetTransformerInterfaces([DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.Interfaces)] Type type) =>
+        [.. type.GetInterfaces().Where(i => i.IsGenericType && i.GetGenericTypeDefinition() == typeof(ITransformer<>))];
 }
