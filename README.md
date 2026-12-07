@@ -77,6 +77,8 @@ BenchmarkDotNet, .NET 10, Linux, Intel Xeon 2.3 GHz:
 
 ¹ Every transformer run gets a new object with untrimmed, mixed-case data, so the rules really change each value. The numbers include creating that object (24 ns, 96 B). The rest of the allocations are the new strings the rules return.
 
+A failed validation only allocates for its errors: 296 B for one error, 848 B for two (one of them nested), and 2.2 KB for eight.
+
 Build transformers and validators once and reuse them. They are thread-safe, so singletons are the recommended lifetime.
 
 ## Repository
