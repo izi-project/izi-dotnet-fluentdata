@@ -71,7 +71,7 @@ BenchmarkDotNet, .NET 10, Linux, Intel Xeon 2.3 GHz:
 | --- | ---: | ---: |
 | Single rule | 32 ns | 5.6 ns |
 | Object, all rules synchronous | 435 ns, 440 B | 283 ns, **0 B** |
-| Object, invalid (9 errors) | | 1.0 µs, 2.2 KB |
+| Object, invalid (8 errors) | | 1.0 µs, 2.2 KB |
 | Object, every rule async (`Task.Yield`) | 4.5 µs | 4.9 µs |
 | Object, one async rule among synchronous ones | 2.9 µs | 2.8 µs |
 
