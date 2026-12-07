@@ -93,11 +93,37 @@ public class ValidatorBenchmarks
         Address = new Address { Line1 = "", City = "", Country = "XX" },
     };
 
+    private readonly Customer _oneError = new()
+    {
+        Name = "Ana",
+        Email = "not-an-email",
+        Age = 30,
+        Discount = 12.5m,
+        Orders = [1, 2, 3],
+        Address = new Address { Line1 = "Rua A", City = "Lisboa", Country = "PT" },
+    };
+
+    private readonly Customer _twoErrors = new()
+    {
+        Name = "Ana",
+        Email = "not-an-email",
+        Age = 30,
+        Discount = 12.5m,
+        Orders = [1, 2, 3],
+        Address = new Address { Line1 = "Rua A", City = "", Country = "PT" },
+    };
+
     [Benchmark(Baseline = true)]
     public ValueTask<ValidationResult> SingleRule() => _notEmpty.ValidateAsync("hello");
 
     [Benchmark]
     public ValueTask<ValidationResult> ValidateValid() => _validator.ValidateAsync(_valid);
+
+    [Benchmark]
+    public ValueTask<ValidationResult> ValidateOneError() => _validator.ValidateAsync(_oneError);
+
+    [Benchmark]
+    public ValueTask<ValidationResult> ValidateTwoErrors() => _validator.ValidateAsync(_twoErrors);
 
     [Benchmark]
     public ValueTask<ValidationResult> ValidateInvalid() => _validator.ValidateAsync(_invalid);
