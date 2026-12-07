@@ -67,15 +67,15 @@ The fluent rules come from the `Rules.Extensions` namespaces. Both can be import
 
 BenchmarkDotNet, .NET 10, Linux, Intel Xeon 2.3 GHz:
 
-| Scenario | Transformer | Validator |
+| Scenario | Transformer ¹ | Validator |
 | --- | ---: | ---: |
-| Single rule | 28 ns | 5.6 ns |
-| Object, all rules synchronous | 254 ns, 224 B ¹ | 283 ns, **0 B** |
+| Single rule | 32 ns | 5.6 ns |
+| Object, all rules synchronous | 435 ns, 440 B | 283 ns, **0 B** |
 | Object, invalid (9 errors) | | 1.0 µs, 2.2 KB |
-| Object, every rule async (`Task.Yield`) | 4.6 µs | 4.9 µs |
-| Object, one async rule among synchronous ones | 2.8 µs | 2.8 µs |
+| Object, every rule async (`Task.Yield`) | 4.5 µs | 4.9 µs |
+| Object, one async rule among synchronous ones | 2.9 µs | 2.8 µs |
 
-¹ The allocations come from the new strings created by `ToLower` and `ToTitleCase`, not from the pipeline.
+¹ Every transformer run gets a new object with untrimmed, mixed-case data, so the rules really change each value. The numbers include creating that object (24 ns, 96 B). The rest of the allocations are the new strings the rules return.
 
 Build transformers and validators once and reuse them. They are thread-safe, so singletons are the recommended lifetime.
 

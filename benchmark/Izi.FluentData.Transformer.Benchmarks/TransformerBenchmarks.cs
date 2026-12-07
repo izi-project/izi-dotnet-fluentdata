@@ -76,10 +76,8 @@ public class TransformerBenchmarks
     private readonly NestedCustomerTransformer _nested = new();
     private readonly AsyncCustomerTransformer _async = new();
     private readonly MixedCustomerTransformer _mixed = new();
-    private Customer _customer = null!;
 
-    [GlobalSetup]
-    public void Setup() => _customer = new Customer
+    private static Customer NewCustomer() => new()
     {
         Name = "  ana   maria  ",
         Email = "  Ana@Example.COM ",
@@ -92,17 +90,20 @@ public class TransformerBenchmarks
     public ValueTask<string> SingleRule() => _trim.TransformAsync("  hello world  ");
 
     [Benchmark]
-    public ValueTask<Customer> ObjectTransformer() => _transformer.TransformAsync(_customer);
+    public Customer CreateCustomer() => NewCustomer();
 
     [Benchmark]
-    public ValueTask<Customer> NestedTransformer() => _nested.TransformAsync(_customer);
+    public ValueTask<Customer> ObjectTransformer() => _transformer.TransformAsync(NewCustomer());
 
     [Benchmark]
-    public async Task<Customer> AsyncTransformer() => await _async.TransformAsync(_customer);
+    public ValueTask<Customer> NestedTransformer() => _nested.TransformAsync(NewCustomer());
 
     [Benchmark]
-    public async Task<Customer> MixedTransformer() => await _mixed.TransformAsync(_customer);
+    public async Task<Customer> AsyncTransformer() => await _async.TransformAsync(NewCustomer());
 
     [Benchmark]
-    public Customer BuildTransformer() => new CustomerTransformer().TransformAsync(_customer).Result;
+    public async Task<Customer> MixedTransformer() => await _mixed.TransformAsync(NewCustomer());
+
+    [Benchmark]
+    public Customer BuildTransformer() => new CustomerTransformer().TransformAsync(NewCustomer()).Result;
 }
